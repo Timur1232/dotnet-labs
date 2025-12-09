@@ -9,8 +9,8 @@ public delegate void PresenceChecked(PresenceRecord presence);
 
 public class Journal
 {
-    List<string> students = new List<string>();
-    List<string> subjects = new List<string>();
+    List<string> students;
+    List<string> subjects;
     public List<string> Students { get => students; }
     public List<string> Subjects { get => subjects; }
 
@@ -21,9 +21,13 @@ public class Journal
 
     public event GradeAdded? OnGradeAdded;
     public event GradeWithMean? OnLowGrade;
-
-    public event PresenceChecked? OnPresence;
     public event PresenceChecked? OnNoPresence;
+    public event PresenceChecked? OnPresence;
+
+    public Journal(string[] students, string[] subjects) {
+        this.students = students.ToList();
+        this.subjects = subjects.ToList();
+    }
 
     public void AddGrade(GradeRecord grade) {
         if (!CheckStudent(grade.StudentName) && !CheckSubject(grade.Subject)) {
@@ -31,10 +35,12 @@ public class Journal
         }
 
         grades.Add(grade);
-
         OnGradeAdded?.Invoke(grade);
+
         float meanMark = 0.0f;
-        if (OnLowGrade != null && (meanMark = CalcMeanGrade(grade.StudentName, grade.Subject)) < 60.0f) {
+        if (OnLowGrade != null
+            && (meanMark = CalcMeanGrade(grade.StudentName, grade.Subject)) < 60.0f)
+        {
             OnLowGrade.Invoke(grade, meanMark);
         }
     }
@@ -58,9 +64,14 @@ public class Journal
             return 0.0f;
         }
 
-        return grades
+        int count = 0;
+        int sum = grades
             .Where(g => g.StudentName == studentName && g.Subject == subject)
-            .Sum(g => g.Mark);
+            .Sum(g => {
+                count += 1;
+                return g.Mark;
+            });
+        return (float) sum / count;
     }
 
     private bool CheckStudent(string studentName) {

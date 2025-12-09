@@ -2,7 +2,6 @@
 
 public class Proffesor
 {
-    public string Name { get; set; } = "";
     private Journal? journal;
 
     public void SubscribeOnJournal(Journal _journal) {
@@ -10,10 +9,10 @@ public class Proffesor
             UnsubscribeFromJournal();
             Console.WriteLine("отписка от прошлого журнала");
         }
-        _journal.OnGradeAdded += OnGradeAdded;
-        _journal.OnLowGrade   += OnLowGrade;
-        _journal.OnPresence   += OnPresence;
-        _journal.OnNoPresence += OnNoPresence;
+        _journal.OnGradeAdded   += OnAddGrade;
+        _journal.OnLowGrade     += OnLowGrade;
+        _journal.OnNoPresence   += OnNoPresence;
+        _journal.OnPresence     += OnPresence;
         journal = _journal;
     }
 
@@ -22,10 +21,10 @@ public class Proffesor
             Console.WriteLine("нет журнала оценок");
             return;
         }
-        journal.OnGradeAdded -= OnGradeAdded;
-        journal.OnLowGrade   -= OnLowGrade;
-        journal.OnPresence   -= OnPresence;
-        journal.OnNoPresence -= OnNoPresence;
+        journal.OnGradeAdded   -= OnAddGrade;
+        journal.OnLowGrade     -= OnLowGrade;
+        journal.OnNoPresence   -= OnNoPresence;
+        journal.OnPresence     -= OnPresence;
         journal = null;
     }
 
@@ -38,11 +37,13 @@ public class Proffesor
         var rng = new Random();
         var subject = journal.Subjects[rng.Next(journal.Subjects.Count)];
 
+        Console.WriteLine($"\nПростановка оценок по предмету {subject}\n");
         foreach (var student in journal.Students) {
+            int mark = rng.Next(50, 100);
             var grade = new GradeRecord (
                 student,
                 subject,
-                rng.Next(50, 100)
+                mark
             );
             journal.AddGrade(grade);
         }
@@ -66,30 +67,33 @@ public class Proffesor
 
         var subject = journal.Subjects[rng.Next(journal.Subjects.Count)];
 
+        Console.WriteLine($"\nПростановка посещение по предмету {subject}\n");
         foreach (var student in journal.Students) {
+            bool isPresent = rng.Next(100) <= 70;
             var presence = new PresenceRecord (
                 date,
                 student,
                 subject,
-                rng.Next(100) <= 60
+               isPresent 
             );
             journal.CheckPresence(presence);
         }
     }
 
-    private void OnGradeAdded(GradeRecord grade) {
-        Console.WriteLine($"студент {grade.StudentName} получил оценку {grade.Mark} по предмету {grade.Subject}");
+    private void OnAddGrade(GradeRecord grade) {
+        Console.WriteLine($"{grade.StudentName}: {grade.Mark}");
     }
 
     private void OnLowGrade(GradeRecord grade, float meanMark) {
         Console.WriteLine($"-- ВНИМАНИЕ --\n  студент {grade.StudentName} имеет слишком низкую среднюю оценку по предмету {grade.Subject}: {meanMark}");
-    }
-
-    private void OnPresence(PresenceRecord presence) {
-        Console.WriteLine($"{presence.Date}: студент {presence.StudentName} присутствовал на предмете {presence.Subject}");
+        Console.WriteLine("----");
     }
 
     private void OnNoPresence(PresenceRecord presence) {
-        Console.WriteLine($"{presence.Date}: студент {presence.StudentName} не присутствовал на предмете {presence.Subject}");
+        Console.WriteLine($"{presence.Date}: {presence.StudentName} не присутствовал");
+    }
+
+    private void OnPresence(PresenceRecord presence) {
+        Console.WriteLine($"{presence.StudentName}: присутствовал");
     }
 }
